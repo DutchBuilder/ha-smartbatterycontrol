@@ -52,5 +52,6 @@ jobs:
             exit 0
           fi
           previous=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-          git log --format='### %s%n%n%b' "${previous:+$previous..}HEAD" > notes.md
+          # Zonder de regels Co-Authored-By: die horen in de commit, niet in wat de gebruiker in HACS leest
+          git log --format='### %s%n%n%b' "${previous:+$previous..}HEAD" | sed '/^Co-Authored-By:/Id' > notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
