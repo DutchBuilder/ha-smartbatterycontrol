@@ -29,6 +29,7 @@ class SbcData:
     details: "DetailCoordinator"
     sensors: "SensorCoordinator"
     version: str = "?"
+    hub_device_id: str | None = None  # het apparaat SmartBatteryControl in het apparaatregister (entity.via_hub)
 
 
 type SbcConfigEntry = ConfigEntry[SbcData]

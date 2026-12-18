@@ -24,7 +24,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .coordinator import Details, SbcConfigEntry, SensorCoordinator, StateCoordinator, per_kwh
-from .entity import SbcBatteryEntity, SbcEntityId, SbcHubDetailEntity, SbcHubEntity, next_block, schedule_text, slot_text, soc_for
+from .entity import (SbcBatteryEntity, SbcEntityId, SbcHubDetailEntity, SbcHubEntity, next_block, schedule_text, slot_text,
+                     soc_for, via_hub)
 
 EUR, EUR_KWH = "EUR", "EUR/kWh"
 
@@ -888,7 +889,7 @@ def solar_device(entry: SbcConfigEntry, source: dict) -> DeviceInfo:
                       model=text(_solar_detail(source, "Apparaat", "Type")) or source.get("kind"),
                       sw_version=text(_solar_detail(source, "Apparaat", "Firmware")),
                       serial_number=text(_solar_detail(source, "Apparaat", "Serienummer")),
-                      via_device=(DOMAIN, entry.entry_id))
+                      **via_hub(entry))
 
 
 class SolarEntity(SbcEntityId, CoordinatorEntity[StateCoordinator]):
@@ -993,7 +994,7 @@ class PlugSensorEntity(SbcEntityId, CoordinatorEntity[StateCoordinator], SensorE
         manufacturer, model = PLUG_MAKERS.get(plug.get("kind") or "tapo", PLUG_MAKERS["tapo"])
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, f"plug_{plug['id']}")}, name=plug.get("name") or plug["id"],
                                             manufacturer=manufacturer, model=plug.get("model") or model,
-                                            via_device=(DOMAIN, entry.entry_id))
+                                            **via_hub(entry))
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

@@ -270,7 +270,7 @@ async def test_battery_extras(hass: HomeAssistant, state) -> None:
 
 async def test_solar_and_system(hass: HomeAssistant, state) -> None:
     """Fasen, de zon (verwachting, per voorspeller, de omvormer), het verwachte verbruik, de controles en updates."""
-    await setup(hass, state)
+    entry = await setup(hass, state)
     hub = "sensor.sbc_smartbatterycontrol_"
     assert [hass.states.get(f"{hub}grid_power_l{i}").state for i in (1, 2, 3)] == ["100", "200", "130"]
     forecast = hass.states.get(f"{hub}solar_forecast_today")
@@ -304,8 +304,11 @@ async def test_solar_and_system(hass: HomeAssistant, state) -> None:
     assert hass.states.get("sensor.sbc_omvormer_192_168_1_80_status_status") is None  # die is er al als Status
     from homeassistant.helpers import device_registry as dr
 
-    device = next(d for d in dr.async_get(hass).devices.values() if d.name == "Omvormer (192.168.1.80)")
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    device = next(d for d in devices if d.name == "Omvormer (192.168.1.80)")
     assert device.manufacturer == "SolarEdge" and device.model == "SE5K"
+    # De omvormer hangt aan het apparaat SmartBatteryControl zelf
+    assert device.via_device_id == next(d for d in devices if d.name == "SmartBatteryControl").id
 
 
 async def test_forbidden_part_is_not_an_invalid_token(hass: HomeAssistant, state) -> None:

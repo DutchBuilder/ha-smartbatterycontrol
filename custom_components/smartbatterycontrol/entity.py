@@ -5,6 +5,7 @@ import asyncio
 from datetime import datetime, time, timedelta
 from typing import TYPE_CHECKING
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, split_entity_id
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -33,10 +34,33 @@ class SbcEntityId(Entity):
             return
         name = self.suggested_object_id  # de naam zoals Home Assistant hem voor entity-id's gebruikt
         info = self.device_info or {}
-        device = dr.async_get(hass).async_get_device(identifiers=info.get("identifiers") or set())
+        device = _find_device(hass, info.get("identifiers") or set(), platform.config_entry)
         device_name = (device.name_by_user or device.name) if device else info.get("name")
         if full := " ".join(x for x in (device_name, name) if x):
             self.entity_id = f"{platform.domain}.{PREFIX}{slugify(full)}"
+
+
+# Home Assistant 2026.10 waarschuwt voor via_device en async_get_device: beide werken vanaf 2027.8 niet meer. Wat ervoor
+# in de plaats komt (via_device_id en async_get_device_by_identifier) kennen oudere versies nog niet, en hacs.json belooft
+# 2025.1. Daarom wat deze Home Assistant zelf heeft.
+_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
+
+
+def _find_device(hass: HomeAssistant, identifiers: set[tuple[str, str]], entry: ConfigEntry | None) -> dr.DeviceEntry | None:
+    """Het apparaat van deze koppeling met een van deze identifiers (er kan een gelijknamig van een andere koppeling zijn)."""
+    registry = dr.async_get(hass)
+    if not hasattr(registry, "async_get_device_by_identifier"):
+        return registry.async_get_device(identifiers=identifiers)
+    if entry is None:
+        return None
+    return next((d for i in identifiers if (d := registry.async_get_device_by_identifier(i, entry.entry_id))), None)
+
+
+def via_hub(entry: SbcConfigEntry) -> DeviceInfo:
+    """Hangt een apparaat (batterij, omvormer, stekker) aan het apparaat SmartBatteryControl zelf."""
+    if _VIA_DEVICE_ID and entry.runtime_data.hub_device_id:
+        return DeviceInfo(via_device_id=entry.runtime_data.hub_device_id)
+    return DeviceInfo(via_device=(DOMAIN, entry.entry_id))
 
 
 def prefix_entity_ids(hass: HomeAssistant, entry: SbcConfigEntry) -> int:
@@ -94,7 +118,7 @@ class SbcBatteryEntity(SbcEntityId, CoordinatorEntity[StateCoordinator]):
                         "zendure": ("Zendure", battery.get("model") or "SolarFlow")}.get(battery.get("brand"),
                                                                                          (MANUFACTURER, "Venus E 3.0"))
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, battery["id"])}, name=battery["name"], manufacturer=maker,
-                                            model=model, via_device=(DOMAIN, entry.entry_id))
+                                            model=model, **via_hub(entry))
 
     @property
     def battery(self) -> dict:

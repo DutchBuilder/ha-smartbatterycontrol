@@ -34,10 +34,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: SbcConfigEntry) -> bool:
     sensors = SensorCoordinator(hass, entry, client, state)
     await sensors.async_config_entry_first_refresh()
     entry.runtime_data = SbcData(client, state, details, sensors, version)
-    # Eerst het apparaat SmartBatteryControl zelf: de batterijen hangen eraan (via_device), welk platform ook als eerste laadt
-    dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)},
-                                           name="SmartBatteryControl", manufacturer="SmartBatteryControl", sw_version=version,
-                                           configuration_url=client.base.removesuffix("/api"))
+    # Eerst het apparaat SmartBatteryControl zelf: de batterijen hangen eraan (entity.via_hub), welk platform ook als eerste laadt
+    hub = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={(DOMAIN, entry.entry_id)},
+                                                 name="SmartBatteryControl", manufacturer="SmartBatteryControl", sw_version=version,
+                                                 configuration_url=client.base.removesuffix("/api"))
+    entry.runtime_data.hub_device_id = hub.id
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
