@@ -113,7 +113,7 @@ Een oudere SmartBatteryControl zonder deze cijfers werkt gewoon: dan komen allee
 
 ## Wat is SmartBatteryControl?
 
-Software op een Raspberry Pi die thuisbatterijen (zoals de Marstek Venus E 3.0) lokaal aanstuurt op basis van de
+Software op een Raspberry Pi die thuisbatterijen (Marstek Venus E 3.0, Anker Solarbank Max AC, Zendure SolarFlow) lokaal aanstuurt op basis van de
 dynamische stroomprijzen, het eigen verbruik en de zon. SmartBatteryControl zelf is geen onderdeel van deze repository.
 
 ---

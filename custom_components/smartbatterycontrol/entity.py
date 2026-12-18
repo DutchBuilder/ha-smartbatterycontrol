@@ -90,11 +90,11 @@ class SbcBatteryEntity(SbcEntityId, CoordinatorEntity[StateCoordinator]):
         self.battery_id = battery["id"]
         self._attr_unique_id = f"{battery['id']}_{key}"
         self._attr_translation_key = key
-        anker = battery.get("brand") == "anker"
-        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, battery["id"])}, name=battery["name"],
-                                            manufacturer="Anker" if anker else MANUFACTURER,
-                                            model="SOLIX Solarbank Max AC" if anker else "Venus E 3.0",
-                                            via_device=(DOMAIN, entry.entry_id))
+        maker, model = {"anker": ("Anker", "SOLIX Solarbank Max AC"),
+                        "zendure": ("Zendure", battery.get("model") or "SolarFlow")}.get(battery.get("brand"),
+                                                                                         (MANUFACTURER, "Venus E 3.0"))
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, battery["id"])}, name=battery["name"], manufacturer=maker,
+                                            model=model, via_device=(DOMAIN, entry.entry_id))
 
     @property
     def battery(self) -> dict:
